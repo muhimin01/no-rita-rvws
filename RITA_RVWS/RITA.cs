@@ -5,10 +5,9 @@ using BepInEx.Logging;
 using HarmonyLib;
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-
-using RITA_RVWS.Patches;
 
 namespace RITA_RVWS
 {
@@ -23,6 +22,8 @@ namespace RITA_RVWS
 		internal static RITA Instance { get; private set; } = null!;
 		internal static ManualLogSource Log = null!;
 		private Harmony _harmony = null!;
+
+		private static readonly HashSet<string> _customFactions = new HashSet<string>();
 
 		private void Awake()
 		{
@@ -45,7 +46,6 @@ namespace RITA_RVWS
 			_harmony.PatchAll();
 			//Log.LogDebug($"[Awake] Harmony patches applied: {_harmony.GetPatchedMethods().Count()}");
 
-			SceneManager.sceneLoaded += OnSceneLoaded;
 			SceneManager.sceneUnloaded += OnSceneUnloaded;
 
 			Log.LogInfo("[Awake] RITA Initialized");
@@ -67,17 +67,10 @@ namespace RITA_RVWS
 			}
 		}
 
-		private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-		{
-			//Log.LogDebug($"[OnSceneLoaded] Triggered");
-			PlayerPatch.currentFaction = null;
-		}
-
 		private void OnSceneUnloaded(Scene scene)
 		{
 			//Log.LogDebug($"[OnSceneUnloaded] Triggered");
 			StopAllCoroutines();
-			PlayerPatch.currentFaction = null;
 		}
 
 		private void OnRITAToggle(object sender, EventArgs e)
@@ -88,33 +81,20 @@ namespace RITA_RVWS
 
 		internal static bool CheckFaction()
 		{
-			//Log.LogDebug("[CheckFaction] Triggered");
-
-			string? currentFaction = PlayerPatch.currentFaction;
-			//Log.LogDebug($"[CheckFaction] Current faction: {currentFaction}");
-
-			if (currentFaction == null)
-			{
-				//Log.LogDebug("[CheckFaction] Skipped: currentFaction is null — aircraft not yet selected");
+			if (!GameManager.GetLocalHQ(out FactionHQ currentPlayerFaction))
 				return false;
-			}
+
+			string currentFaction = currentPlayerFaction.name;
 
 			// Check for official factions
-			if (Configuration.OfficialFactions.TryGetValue(currentFaction, out ConfigEntry<bool> factionEntry))
-			{
-				//Log.LogDebug($"[CheckFaction] Official faction matched: {currentFaction}, Enabled: {factionEntry.Value}");
-				return factionEntry.Value;
-			}
+			if (Configuration.OfficialFactions.TryGetValue(currentFaction, out ConfigEntry<bool> isCurrentFaction))
+				return isCurrentFaction.Value;
 
-			// Check for custom factions
-			if (Configuration.RITAFactionCustom.Value)
-			{
-				//Log.LogDebug($"[CheckFaction] Custom faction matched: {currentFaction}");
-				return true;
-			}
+			// Add to custom faction if not in official factions list
+			if (_customFactions.Add(currentFaction))
+				Log.LogDebug($"[CheckFaction] Treating '{currentFaction}' as a custom faction");
 
-			//Log.LogDebug($"[CheckFaction] No faction matched: {currentFaction}");
-			return false;
+			return Configuration.RITAFactionCustom.Value;
 		}
 
 		// Restore the original AudioClip on an AudioSource after the RITA clip finishes playing.
