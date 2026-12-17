@@ -38,7 +38,7 @@ namespace RITA_RVWS
 				Log.LogInfo("BepInEx Configuration Manager not installed. Recommend install to access RITA settings in-game.");
 
 			// Load Asset Bundle
-			BundleLoader.LoadBundle();
+			BundleLoader.LoadBundle(System.IO.Path.GetDirectoryName(Info.Location));
 
 			// Apply all Harmony patches
 			_harmony = new Harmony(RITAInfo.PLUGIN_GUID);

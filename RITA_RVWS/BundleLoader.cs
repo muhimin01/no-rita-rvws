@@ -9,34 +9,29 @@ namespace RITA_RVWS
 {
 	internal static class BundleLoader
 	{
-		internal static void LoadBundle()
+		internal static void LoadBundle(string pluginDir)
 		{
 			const string assetBundle = "rita_rvws.assetbundle";
-			string ritaPath = Path.Combine(Paths.PluginPath, RITAInfo.PLUGIN_NAME);
-			string bundlePath = Directory.GetFiles(ritaPath, assetBundle, SearchOption.AllDirectories)[0];
-
-			//RITA.Log.LogDebug($"bundlePath: {bundlePath}");
-
-			if (!File.Exists(bundlePath))
-			{
-				RITA.Log.LogError($"[LoadBundle] {assetBundle} not found at path: {bundlePath}");
-				return;
-			}
 			try
 			{
-				AssetBundle bundle = AssetBundle.LoadFromFile(bundlePath);
-				if (bundle == null)
+				string[] found = Directory.GetFiles(pluginDir, assetBundle, SearchOption.AllDirectories);
+				if (found.Length == 0)
 				{
-					RITA.Log.LogError($"[LoadBundle] Failed to load {assetBundle} from path: {bundlePath}");
+					RITA.Log.LogError($"[LoadBundle] {assetBundle} not found under {pluginDir}");
 					return;
 				}
-				//RITA.Log.LogDebug($"[LoadBundle] {assetBundle} loaded");
+
+				AssetBundle bundle = AssetBundle.LoadFromFile(found[0]);
+				if (bundle == null)
+				{
+					RITA.Log.LogError($"[LoadBundle] Failed to load {found[0]}");
+					return;
+				}
 				LoadAssets(bundle);
 			}
 			catch (Exception ex)
 			{
-				RITA.Log.LogError($"[LoadBundle] Exception while loading {assetBundle}: {ex.Message}");
-				return;
+				RITA.Log.LogError($"[LoadBundle] Exception: {ex}");
 			}
 		}
 
