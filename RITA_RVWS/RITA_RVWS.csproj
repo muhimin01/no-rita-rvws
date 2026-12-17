@@ -8,10 +8,10 @@
 		<AssemblyName>RITA_RVWS</AssemblyName>
 		<Description>Russian Voice Warning System for Nuclear Option</Description>
 		<Authors>betanonymous,muhimin01</Authors>
-		<AssemblyVersion>2.0.2.0</AssemblyVersion>
-		<Version>2.0.2</Version>
-		<FileVersion>2.0.2.0</FileVersion>
-		<InformationalVersion>2.0.2</InformationalVersion>
+		<AssemblyVersion>2.1.0.0</AssemblyVersion>
+		<Version>2.1.0</Version>
+		<FileVersion>2.1.0.0</FileVersion>
+		<InformationalVersion>2.1.0</InformationalVersion>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
 	</PropertyGroup>

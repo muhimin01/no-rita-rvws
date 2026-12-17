@@ -16,6 +16,8 @@ namespace RITA_RVWS
 			{ "stall1", "warnAOA" },
 			{ "VRSJennifer", "warnVRS" },
 			{ "overSpeedJennifer", "warnSpeed" },
+			{ "lowFuel", "warnFuel" },
+			{ "terrain", "warnPullUp" },
 			{ "engineFire", "engineFire" },
 			{ "engine1Fire", "engineFire1" },
 			{ "engine2Fire", "engineFire2" },
