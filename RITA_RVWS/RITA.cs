@@ -5,6 +5,7 @@ using BepInEx.Logging;
 using HarmonyLib;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace RITA_RVWS
@@ -12,8 +13,6 @@ namespace RITA_RVWS
 	[BepInPlugin(RITAInfo.PLUGIN_GUID, RITAInfo.PLUGIN_DISPLAY, RITAInfo.PLUGIN_VERSION)]
 
 	[BepInDependency(RITAInfo.BEPINEX_CONFIG_MANAGER, BepInDependency.DependencyFlags.SoftDependency)]
-	[BepInIncompatibility("com.nikkorap.WSOYappinator")]
-	[BepInIncompatibility("com.JUSTJ7780.globalsoundreplacerno")]
 
 	public class RITA: BaseUnityPlugin
 	{
@@ -32,6 +31,9 @@ namespace RITA_RVWS
 			// Initialize Configuration Settings
 			Configuration.InitConfig(Config);
 			Configuration.RITAEnabled.SettingChanged += OnRITAToggle;
+			Configuration.RITAFactionBDF.SettingChanged += OnRITAFactionToggle;
+			Configuration.RITAFactionPALA.SettingChanged += OnRITAFactionToggle;
+			Configuration.RITAFactionCustom.SettingChanged += OnRITAFactionToggle;
 			Configuration.SetFactionSettingsState(Configuration.RITAEnabled.Value); // Set initial state based on the value RITAEnabled on game launch
 			if (!Chainloader.PluginInfos.ContainsKey(RITAInfo.BEPINEX_CONFIG_MANAGER))
 				Log.LogInfo("BepInEx Configuration Manager not installed. Recommend install to access RITA settings in-game.");
@@ -42,20 +44,25 @@ namespace RITA_RVWS
 			// Apply all Harmony patches
 			_harmony = new Harmony(RITAInfo.PLUGIN_GUID);
 			_harmony.PatchAll();
-			//Log.LogDebug($"[Awake] Harmony patches applied: {_harmony.GetPatchedMethods().Count()}");
+			RITADebug.Log($"[Awake] Harmony patches applied: {_harmony.GetPatchedMethods().Count()}");
 
 			Log.LogInfo("[Awake] RITA Initialized");
 		}
 
 		private void OnDestroy()
 		{
-			//Log.LogDebug("[OnDestroy] Triggered");
+			RITADebug.Log("[OnDestroy] Triggered");
 
 			try
 			{
+				// Unbind SettingChanged events
 				Configuration.RITAEnabled.SettingChanged -= OnRITAToggle;
+				Configuration.RITAFactionBDF.SettingChanged -= OnRITAFactionToggle;
+				Configuration.RITAFactionPALA.SettingChanged -= OnRITAFactionToggle;
+				Configuration.RITAFactionCustom.SettingChanged -= OnRITAFactionToggle;
+
+				// Unapply Harmony patches
 				_harmony.UnpatchSelf();
-				//Log.LogDebug("[OnDestroy] Harmony patches unapplied");
 			}
 			catch (Exception ex)
 			{
@@ -66,15 +73,25 @@ namespace RITA_RVWS
 		private void OnRITAToggle(object sender, EventArgs e)
 		{
 			Configuration.SetFactionSettingsState(Configuration.RITAEnabled.Value);
-			//Log.LogDebug($"[OnRITAToggle] RITA {(Configuration.RITAEnabled.Value ? "enabled" : "disabled")}");
+			RITADebug.Log($"[OnRITAToggle] RITA {(Configuration.RITAEnabled.Value ? "enabled" : "disabled")}");
+		}
+
+		private void OnRITAFactionToggle(object sender, EventArgs e)
+		{
+			var setting = (ConfigEntry<bool>) sender;
+			string factionName = setting.Definition.Key;
+			RITADebug.Log($"[OnRITAFactionToggle] {factionName} {(setting.Value ? "enabled" : "disabled")}");
 		}
 
 		internal static bool CheckFaction()
 		{
+			RITADebug.Log("[CheckFaction] Triggered");
+
 			if (!GameManager.GetLocalHQ(out FactionHQ currentPlayerFaction))
 				return false;
 
 			string currentFaction = currentPlayerFaction.name;
+			RITADebug.Log($"[CheckFaction] Current faction: {currentFaction}");
 
 			// Check for official factions
 			if (Configuration.OfficialFactions.TryGetValue(currentFaction, out ConfigEntry<bool> isCurrentFaction))
@@ -85,16 +102,6 @@ namespace RITA_RVWS
 				Log.LogDebug($"[CheckFaction] Treating '{currentFaction}' as a custom faction");
 
 			return Configuration.RITAFactionCustom.Value;
-		}
-
-		// Log AudioClips for debugging
-		internal static void LogClips()
-		{
-			AudioClip[] clips = Resources.FindObjectsOfTypeAll<AudioClip>();
-			foreach (var clip in clips)
-			{
-				Log.LogDebug($"[LogClips] Found AudioClip in Resources: {clip.name}");
-			}
 		}
 	}
 }

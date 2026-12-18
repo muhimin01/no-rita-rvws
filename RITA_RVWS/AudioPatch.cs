@@ -13,26 +13,25 @@ namespace RITA_RVWS.Patches
 
 			if (clip == null)
 			{
-				//RITA.Log.LogDebug($"[{caller}] Skipped: clip is null (source '{source.name}')");
+				RITADebug.Log($"[{caller}] Skipped: clip is null (source '{source.name}')");
 				return false;
 			}
 
 			if (!AudioMap.TryGetReplacement(clip, out ritaClip))
 			{
-				//RITA.Log.LogDebug($"[{caller}] Incoming '{clip.name}' on '{source.name}': no replacement");
+				RITADebug.Log($"[{caller}] Incoming '{clip.name}' on '{source.name}': no replacement");
 				return false;
 			}
 
-			// From here on the clip is one we map
 			if (!Configuration.RITAEnabled.Value)
 			{
-				//RITA.Log.LogDebug($"[{caller}] Skipped '{clip.name}' on '{source.name}': mod is disabled");
+				RITADebug.Log($"[{caller}] Skipped '{clip.name}' on '{source.name}': mod is disabled");
 				return false;
 			}
 
 			if (!RITA.CheckFaction())
 			{
-				//RITA.Log.LogDebug($"[{caller}] Skipped '{clip.name}' on '{source.name}': RITA not enabled for current player faction");
+				RITADebug.Log($"[{caller}] Skipped '{clip.name}' on '{source.name}': RITA not enabled for current player faction");
 				return false;
 			}
 
@@ -48,14 +47,13 @@ namespace RITA_RVWS.Patches
 				if (!TryGetActiveReplacement(__instance.clip, __instance, "Play", out AudioClip ritaClip))
 					return true;
 
-				// PlayOneShot can't loop, so leave looping sources alone
 				if (__instance.loop)
 				{
-					//RITA.Log.LogDebug($"[Play] Skipped '{__instance.clip.name}' on '{__instance.name}': source is looping");
+					RITADebug.Log($"[Play] Skipped '{__instance.clip.name}' on '{__instance.name}': source is looping");
 					return true;
 				}
 
-				//RITA.Log.LogDebug($"[Play] Replacing: '{__instance.clip.name}' => '{ritaClip.name}' on '{__instance.name}'");
+				RITADebug.Log($"[Play] Replacing: '{__instance.clip.name}' => '{ritaClip.name}' on '{__instance.name}'");
 
 				__instance.PlayOneShot(ritaClip);
 				return false;
@@ -70,7 +68,7 @@ namespace RITA_RVWS.Patches
 				if (!TryGetActiveReplacement(clip, __instance, "PlayOneShot", out AudioClip ritaClip))
 					return;
 
-				//RITA.Log.LogDebug($"[PlayOneShot] Replacing: '{clip.name}' => '{ritaClip.name}' on '{__instance.name}'");
+				RITADebug.Log($"[PlayOneShot] Replacing: '{clip.name}' => '{ritaClip.name}' on '{__instance.name}'");
 				clip = ritaClip;
 			}
 		}
@@ -83,7 +81,7 @@ namespace RITA_RVWS.Patches
 				if (!TryGetActiveReplacement(clip, __instance, "PlayOneShotVolume", out AudioClip ritaClip))
 					return;
 
-				//RITA.Log.LogDebug($"[PlayOneShotVolume] Replacing: '{clip.name}' => '{ritaClip.name}' on '{__instance.name}'");
+				RITADebug.Log($"[PlayOneShotVolume] Replacing: '{clip.name}' => '{ritaClip.name}' on '{__instance.name}'");
 				clip = ritaClip;
 			}
 		}

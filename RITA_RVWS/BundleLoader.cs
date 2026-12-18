@@ -37,7 +37,7 @@ namespace RITA_RVWS
 
 		internal static void LoadAssets(AssetBundle bundle)
 		{
-			//RITA.Log.LogDebug("[LoadAssets] Loading assets...");
+			RITADebug.Log("[LoadAssets] Loading assets...");
 
 			// Load AudioClips from AssetBundle
 			Dictionary<string, AudioClip> bundleClips = new Dictionary<string, AudioClip>();
@@ -46,7 +46,7 @@ namespace RITA_RVWS
 				if (clip.loadState != AudioDataLoadState.Loaded)
 				{
 					clip.LoadAudioData();
-					//RITA.Log.LogDebug($"[LoadAssets] Loading: {clip.name}, State: {clip.loadState}");
+					RITADebug.Log($"[LoadAssets] Loading: {clip.name}, State: {clip.loadState}");
 				}
 
 				bundleClips[clip.name] = clip;
@@ -61,7 +61,7 @@ namespace RITA_RVWS
 				if (bundleClips.TryGetValue(ritaClip, out AudioClip replacement))
 				{
 					AudioMap._ritaClips[noClip] = replacement;
-					//RITA.Log.LogDebug($"[LoadAssets] Mapped: {noClip} => {ritaClip}");
+					RITADebug.Log($"[LoadAssets] Mapped: {noClip} => {ritaClip}");
 				}
 				else
 				{
@@ -75,7 +75,7 @@ namespace RITA_RVWS
 			// Unload AssetBundle from memory
 			bundle.Unload(false);
 
-			//RITA.Log.LogDebug($"[LoadAssets] Replacements count after load: {AudioMap._ritaClips.Count}");
+			RITADebug.Log($"[LoadAssets] Replacements count after load: {AudioMap._ritaClips.Count}");
 		}
 	}
 }

@@ -15,7 +15,6 @@ namespace RITA_RVWS
 		private static ConfigurationManagerAttributes _factionPALAAttributes = new ConfigurationManagerAttributes { Order = 2 };
 		private static ConfigurationManagerAttributes _factionCustomAttributes = new ConfigurationManagerAttributes { Order = 1 };
 
-		// Add new official factions here alongside their ConfigEntry
 		internal static Dictionary<string, ConfigEntry<bool>> OfficialFactions = null!;
 
 		internal static void InitConfig(ConfigFile config)
@@ -43,7 +42,6 @@ namespace RITA_RVWS
 				new ConfigDescription("Enable RITA for custom factions", null, _factionCustomAttributes)
 			);
 
-			// Built once after all entries are bound
 			OfficialFactions = new Dictionary<string, ConfigEntry<bool>>
 			{
 				{ "BoscaliHQ",  RITAFactionBDF  },
@@ -53,7 +51,7 @@ namespace RITA_RVWS
 
 		internal static void SetFactionSettingsState(bool enabled)
 		{
-			//RITA.Log.LogDebug("[SetFactionSettingsState] Triggered");
+			RITADebug.Log("[SetFactionSettingsState] Triggered");
 
 			_factionBDFAttributes.ReadOnly = !enabled;
 			_factionPALAAttributes.ReadOnly = !enabled;
@@ -63,7 +61,7 @@ namespace RITA_RVWS
 			_factionPALAAttributes.Browsable = enabled;
 			_factionCustomAttributes.Browsable = enabled;
 
-			//RITA.Log.LogDebug("[SetFactionSettingsState] Faction settings set to read-only");
+			RITADebug.Log("[SetFactionSettingsState] Faction settings set to read-only");
 		}
 	}
 
