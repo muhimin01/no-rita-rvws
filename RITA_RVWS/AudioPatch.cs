@@ -5,94 +5,86 @@ using UnityEngine;
 
 namespace RITA_RVWS.Patches
 {
-	internal class AudioPatch
+	internal static class AudioPatch
 	{
+		private static bool TryGetActiveReplacement(AudioClip? clip, AudioSource source, string caller, out AudioClip ritaClip)
+		{
+			ritaClip = null!;
+
+			if (clip == null)
+			{
+				//RITA.Log.LogDebug($"[{caller}] Skipped: clip is null (source '{source.name}')");
+				return false;
+			}
+
+			if (!AudioMap.TryGetReplacement(clip, out ritaClip))
+			{
+				//RITA.Log.LogDebug($"[{caller}] Incoming '{clip.name}' on '{source.name}': no replacement");
+				return false;
+			}
+
+			// From here on the clip is one we map
+			if (!Configuration.RITAEnabled.Value)
+			{
+				//RITA.Log.LogDebug($"[{caller}] Skipped '{clip.name}' on '{source.name}': mod is disabled");
+				return false;
+			}
+
+			if (!RITA.CheckFaction())
+			{
+				//RITA.Log.LogDebug($"[{caller}] Skipped '{clip.name}' on '{source.name}': RITA not enabled for current player faction");
+				return false;
+			}
+
+			return true;
+		}
+
 		[HarmonyPatch(typeof(AudioSource), nameof(AudioSource.Play), new Type[] { })]
 		internal static class PatchAudioSourcePlay
 		{
-			private static void Prefix(AudioSource __instance, out AudioClip __state)
+			// Returning false skips the original Play()
+			private static bool Prefix(AudioSource __instance)
 			{
-				//RITA.Log.LogDebug($"[AudioSourcePlay] Triggered");
+				if (!TryGetActiveReplacement(__instance.clip, __instance, "Play", out AudioClip ritaClip))
+					return true;
 
-				__state = __instance.clip; // Store original in state to pass to Postfix
-
-				if (__instance.clip == null)
+				// PlayOneShot can't loop, so leave looping sources alone
+				if (__instance.loop)
 				{
-					//RITA.Log.LogDebug($"[AudioSourcePlay] Skipped: clip is null");
-					return;
+					//RITA.Log.LogDebug($"[Play] Skipped '{__instance.clip.name}' on '{__instance.name}': source is looping");
+					return true;
 				}
 
-				//RITA.Log.LogDebug($"[AudioSourcePlay] Clip: {__instance.clip.name}");
+				//RITA.Log.LogDebug($"[Play] Replacing: '{__instance.clip.name}' => '{ritaClip.name}' on '{__instance.name}'");
 
-				if (!Configuration.RITAEnabled.Value)
-				{
-					//RITA.Log.LogDebug($"[AudioSourcePlay] Skipped: Mod is disabled");
-					return;
-				}
-
-				if (!RITA.CheckFaction())
-				{
-					//RITA.Log.LogDebug($"[AudioSourcePlay] Skipped: RITA not enabled for current player faction");
-					return;
-				}
-
-				if (!AudioMap._ritaClips.TryGetValue(__instance.clip.name, out AudioClip ritaClip))
-				{
-					//RITA.Log.LogDebug($"[AudioSourcePlay] Skipped: No replacement found for {__instance.clip.name}");
-					return;
-				}
-
-				//RITA.Log.LogDebug($"[AudioSourcePlay] Replacing: {__instance.clip.name} => {ritaClip.name}");
-				__instance.clip = ritaClip;
-			}
-			private static void Postfix(AudioSource __instance, AudioClip __state)
-			{
-				if (__state == null) return;
-				if (__instance.clip == __state) return;
-				if (RITA.Instance == null)
-				{
-					//RITA.Log.LogDebug($"[AudioSourcePlay] Postfix: RITA.Instance is null, cannot start coroutine");
-					return;
-				}
-
-				// Restore the original AudioClip on an AudioSource after the replacement clip finishes playing.
-				RITA.Instance.StartCoroutine(RITA.Instance.RestoreClipAfterPlay(__instance, __state, __instance.clip));
+				__instance.PlayOneShot(ritaClip);
+				return false;
 			}
 		}
 
 		[HarmonyPatch(typeof(AudioSource), nameof(AudioSource.PlayOneShot), new Type[] { typeof(AudioClip) })]
 		internal static class PatchAudioSourcePlayOneShot
 		{
-			private static void Prefix(ref AudioClip clip)
+			private static void Prefix(AudioSource __instance, ref AudioClip clip)
 			{
-
-				//RITA.Log.LogDebug($"[AudioSourcePlayOneShot] Triggered");
-				//RITA.Log.LogDebug($"[AudioSourcePlayOneShot] Incoming clip: {clip?.name ?? "null"}");
-
-				if (!Configuration.RITAEnabled.Value)
-				{
-					//RITA.Log.LogDebug($"[AudioSourcePlayOneShot] Skipped: Mod is disabled");
+				if (!TryGetActiveReplacement(clip, __instance, "PlayOneShot", out AudioClip ritaClip))
 					return;
-				}
 
-				if (!RITA.CheckFaction())
-				{
-					//RITA.Log.LogDebug($"[AudioSourcePlayOneShot] Skipped: RITA not enabled for current player faction");
+				//RITA.Log.LogDebug($"[PlayOneShot] Replacing: '{clip.name}' => '{ritaClip.name}' on '{__instance.name}'");
+				clip = ritaClip;
+			}
+		}
+
+		[HarmonyPatch(typeof(AudioSource), nameof(AudioSource.PlayOneShot), new Type[] { typeof(AudioClip), typeof(float) })]
+		internal static class PatchAudioSourcePlayOneShotVolume
+		{
+			private static void Prefix(AudioSource __instance, ref AudioClip clip)
+			{
+				if (!TryGetActiveReplacement(clip, __instance, "PlayOneShotVolume", out AudioClip ritaClip))
 					return;
-				}
 
-				if (clip == null)
-				{
-					//RITA.Log.LogDebug($"[AudioSourcePlayOneShot] Skipped: clip is null");
-					return;
-				}
-
-				if (AudioMap._ritaClips.TryGetValue(clip.name, out AudioClip ritaClip))
-				{
-					//RITA.Log.LogDebug($"[AudioSourcePlayOneShot] Replacing: {clip.name} => {ritaClip.name}");
-					clip = ritaClip;
-				}
-				//else RITA.Log.LogDebug($"[AudioSourcePlayOneShot] No replacement found for {clip.name}");
+				//RITA.Log.LogDebug($"[PlayOneShotVolume] Replacing: '{clip.name}' => '{ritaClip.name}' on '{__instance.name}'");
+				clip = ritaClip;
 			}
 		}
 	}

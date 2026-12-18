@@ -7,6 +7,7 @@ namespace RITA_RVWS
 	internal static class AudioMap
 	{
 		internal static Dictionary<string, AudioClip> _ritaClips = new Dictionary<string, AudioClip>();
+		private static readonly Dictionary<int, AudioClip?> _lookup = new Dictionary<int, AudioClip?>();
 
 		internal static readonly Dictionary<string, string> ClipMap = new Dictionary<string, string>
 		{
@@ -39,9 +40,25 @@ namespace RITA_RVWS
 			{ "rightPropStrike", "rotorFailureRight" },
 		};
 
-		internal static void Init()
+		internal static void MarkReplacementsAsIgnored()
 		{
-			_ritaClips.Clear();
+			foreach (AudioClip replacement in _ritaClips.Values)
+				_lookup[replacement.GetInstanceID()] = null;
+		}
+
+		internal static bool TryGetReplacement(AudioClip clip, out AudioClip replacement)
+		{
+			int id = clip.GetInstanceID();
+
+			if (!_lookup.TryGetValue(id, out AudioClip? cached))
+			{
+				_ritaClips.TryGetValue(clip.name, out AudioClip? found);
+				cached = found;
+				_lookup[id] = cached;
+			}
+
+			replacement = cached!;
+			return cached != null;
 		}
 	}
 }

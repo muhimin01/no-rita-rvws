@@ -69,6 +69,9 @@ namespace RITA_RVWS
 				}
 			}
 
+			// Prevent clip overwrites
+			AudioMap.MarkReplacementsAsIgnored();
+
 			// Unload AssetBundle from memory
 			bundle.Unload(false);
 

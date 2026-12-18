@@ -4,10 +4,8 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace RITA_RVWS
 {
@@ -46,8 +44,6 @@ namespace RITA_RVWS
 			_harmony.PatchAll();
 			//Log.LogDebug($"[Awake] Harmony patches applied: {_harmony.GetPatchedMethods().Count()}");
 
-			SceneManager.sceneUnloaded += OnSceneUnloaded;
-
 			Log.LogInfo("[Awake] RITA Initialized");
 		}
 
@@ -57,7 +53,7 @@ namespace RITA_RVWS
 
 			try
 			{
-				StopAllCoroutines();
+				Configuration.RITAEnabled.SettingChanged -= OnRITAToggle;
 				_harmony.UnpatchSelf();
 				//Log.LogDebug("[OnDestroy] Harmony patches unapplied");
 			}
@@ -65,12 +61,6 @@ namespace RITA_RVWS
 			{
 				Log.LogError(ex);
 			}
-		}
-
-		private void OnSceneUnloaded(Scene scene)
-		{
-			//Log.LogDebug($"[OnSceneUnloaded] Triggered");
-			StopAllCoroutines();
 		}
 
 		private void OnRITAToggle(object sender, EventArgs e)
@@ -95,31 +85,6 @@ namespace RITA_RVWS
 				Log.LogDebug($"[CheckFaction] Treating '{currentFaction}' as a custom faction");
 
 			return Configuration.RITAFactionCustom.Value;
-		}
-
-		// Restore the original AudioClip on an AudioSource after the RITA clip finishes playing.
-		internal IEnumerator RestoreClipAfterPlay(AudioSource source, AudioClip noClip, AudioClip ritaClip)
-		{
-			AudioSource tempSource = source.gameObject.AddComponent<AudioSource>();
-
-			// Copy all settings from the original source
-			JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(source), tempSource);
-
-			// Override exceptions
-			tempSource.loop = false;
-			tempSource.playOnAwake = false;
-
-			// Restore the original clip immediately so subsequent Play() calls are unaffected
-			source.clip = noClip;
-
-			// Play the replacement on the temporary source
-			tempSource.clip = ritaClip;
-			tempSource.Play();
-
-			yield return new WaitForSeconds(ritaClip.length);
-
-			if (tempSource != null)
-				Destroy(tempSource);
 		}
 
 		// Log AudioClips for debugging
